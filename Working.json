@@ -32,7 +32,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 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"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -78,7 +78,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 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"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -113,7 +113,7 @@
         0
       ],
       "id": "22229466-17d9-44f4-85db-a172f1ea8308",
-      "name": "Code in JavaScript"
+      "name": "Scene Split"
     },
     {
       "parameters": {
@@ -124,7 +124,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -156,7 +156,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {}
           ]
@@ -181,7 +181,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -203,7 +203,7 @@
         0
       ],
       "id": "4941660f-fdc4-4bba-9de6-864bb4d3d1ee",
-      "name": "Clip Gen"
+      "name": "Video Motion"
     },
     {
       "parameters": {
@@ -213,7 +213,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {}
           ]
@@ -238,7 +238,7 @@
           "parameters": [
             {
               "name": "xi-api-key",
-              "value": "sk_ee3b87a7375aa844a839506cd300115d7cd954d901d49328"
+              "value": "YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -250,7 +250,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={\"text\": \"{{$('Code in JavaScript').item.json.text}}\"}",
+        "body": "={\"text\": \"{{$('Scene Split').item.json.text}}\"}",
         "options": {
           "batching": {
             "batch": {
@@ -390,7 +390,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer abed769c84d34894b2fb15bef02265d98b58f4a7c6b1d26340afcff6a28dbc7f97d548aa7f9fa7e18f29f54ab7448f28"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -411,7 +411,7 @@
         0
       ],
       "id": "90620848-d7b5-4c50-8fc5-9ae6e981e4e6",
-      "name": "Audio in video"
+      "name": "Scene Render"
     },
     {
       "parameters": {
@@ -458,7 +458,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer abed769c84d34894b2fb15bef02265d98b58f4a7c6b1d26340afcff6a28dbc7f97d548aa7f9fa7e18f29f54ab7448f28"
+              "value": "Bearer YOUR_API_KEY_HERE"
             },
             {
               "name": "Content-Type",
@@ -587,7 +587,7 @@
         ]
       ]
     },
-    "Code in JavaScript": {
+    "Scene Split": {
       "main": [
         [
           {
@@ -620,7 +620,7 @@
         ]
       ]
     },
-    "Clip Gen": {
+    "Video Motion": {
       "main": [
         [
           {
@@ -657,7 +657,7 @@
       "main": [
         [
           {
-            "node": "Clip Gen",
+            "node": "Video Motion",
             "type": "main",
             "index": 0
           }
@@ -712,14 +712,14 @@
       "main": [
         [
           {
-            "node": "Audio in video",
+            "node": "Scene Render",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Audio in video": {
+    "Scene Render": {
       "main": [
         [
           {
@@ -783,7 +783,7 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "Scene Split",
             "type": "main",
             "index": 0
           }
