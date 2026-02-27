@@ -1,0 +1,807 @@
+{
+  "name": "Working",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "eb542dfa-d9d5-4795-b6a1-6c5bcf8bc5a3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        512,
+        0
+      ],
+      "id": "45d4ac21-2173-4f69-bc76-cb8401c1ad71",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "{   \"model\": \"llama-3.1-8b-instant\",   \"messages\": [     {       \"role\": \"user\",       \"content\": \"Give 5 viral short educational video topics about Indian culture, traditions, history or science behind rituals. Each under 40 seconds. Return JSON array.\"     }   ] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e55a8841-776e-4619-bd7f-e5d5610ef373",
+      "name": "Ideas"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content ?? \"\";\n\n// extract JSON array\nconst match = raw.match(/\\[[\\s\\S]*\\]/);\n\nif (!match) {\n  return []; // return empty instead of crashing\n}\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(match[0]);\n} catch (e) {\n  return [];\n}\n\n// ensure array\nif (!Array.isArray(parsed)) {\n  return [];\n}\n\n// keep only valid objects\nconst items = [];\nfor (const t of parsed) {\n  if (t && typeof t === \"object\" && !Array.isArray(t)) {\n    items.push({ json: t });\n  }\n}\n\nreturn items;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        0
+      ],
+      "id": "d109577c-4703-4481-ab1f-141ebacc13c2",
+      "name": "Separation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={   \"model\": \"llama-3.1-8b-instant\",   \"messages\": [     {       \"role\": \"user\",       \"content\": \"Write a {{$json.duration}} second short educational video script about {{$json.title}} in Zack D Films storytelling style. Break into exactly 6 scenes. Return ONLY valid JSON: {\\\"title\\\":\\\"\\\",\\\"narration\\\":\\\"\\\",\\\"scenes\\\":[{\\\"text\\\":\\\"\\\",\\\"visual\\\":\\\"\\\"}]}\"     }   ] }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "2eef12dc-816a-40ee-a44a-ceaf6a848b5e",
+      "name": "Scene creation"
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $json.choices?.[0]?.message?.content ?? \"\";\n\n// Fallback in case the Groq node structures the output differently\nif (!raw && $json.message && $json.message.content) {\n  raw = $json.message.content;\n}\n\n// 🛠 JUGAAD FIX: If the LLM got cut off and forgot the last bracket, add it!\nraw = raw.trim();\nif (raw.endsWith(\"]\")) {\n  raw += \"}\";\n} else if (raw.endsWith(\"}]\")) {\n  raw += \"}\";\n}\n\n// Extract the JSON object\nconst match = raw.match(/\\{[\\s\\S]*\\}/);\n\nif (!match) {\n  // Instead of crashing, output the error so you can debug it in n8n\n  return [{ json: { error: \"No JSON found in LLM output\", raw_output: raw } }];\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(match[0]);\n} catch (e) {\n  // If it STILL fails to parse, output the error\n  return [{ json: { error: \"Failed to parse JSON. LLM output might be severely incomplete.\", raw_output: match[0] } }];\n}\n\nif (!parsed.scenes || !Array.isArray(parsed.scenes)) {\n  return [{ json: { error: \"JSON parsed, but 'scenes' array is missing.\", parsed_data: parsed } }];\n}\n\n// Output each scene as its own item\nconst items = [];\nfor (const scene of parsed.scenes) {\n  items.push({ \n    json: { \n      text: scene.text, \n      visual: scene.visual,\n      title: parsed.title || \"Untitled\"\n    } \n  });\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "22229466-17d9-44f4-85db-a172f1ea8308",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cloud.leonardo.ai/api/rest/v1/generations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={   \"prompt\": \"3D cinematic indian culture scene, vibrant colors, detailed, {{$json.visual}}\",   \"num_images\": 1,   \"width\": 1024,   \"height\": 1024,   \"modelId\": \"e316348f-7773-490e-adcd-46757c738eb7\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "d0c31f7a-686a-4a7c-9e41-e81d11843c2b",
+      "name": "Image Gen"
+    },
+    {
+      "parameters": {
+        "url": "=https://cloud.leonardo.ai/api/rest/v1/generations/{{$json.sdGenerationJob.generationId}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+            },
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1408,
+        0
+      ],
+      "id": "3748d0d3-d286-4efd-9113-5f0b3389e32e",
+      "name": "Image Get"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://cloud.leonardo.ai/api/rest/v1/generations-motion-svd",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={   \"imageId\": \"{{ $json.generations_by_pk.generated_images[0].id }}\",   \"motionStrength\": 5 }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1712,
+        0
+      ],
+      "id": "4941660f-fdc4-4bba-9de6-864bb4d3d1ee",
+      "name": "Clip Gen"
+    },
+    {
+      "parameters": {
+        "url": "=https://cloud.leonardo.ai/api/rest/v1/generations/{{$json.motionSvdGenerationJob.generationId}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 12c75c8f-9a58-4a44-95ec-d3d26b753ed2"
+            },
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "85a1413f-5fb2-4c5f-b60e-8b1badd49f53",
+      "name": "Clip Get"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "sk_ee3b87a7375aa844a839506cd300115d7cd954d901d49328"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\"text\": \"{{$('Code in JavaScript').item.json.text}}\"}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 5000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2160,
+        0
+      ],
+      "id": "d795ea42-3be4-44a1-9422-fc9921c475c4",
+      "name": "Audio"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        0
+      ],
+      "id": "b1e921cc-4e5d-4a8e-bb5f-8a44db393d10",
+      "name": "Wait",
+      "webhookId": "ddae0a64-6966-4e6f-a3d5-32bad6dc1a8b"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1872,
+        0
+      ],
+      "id": "bee54d08-6a82-4a44-9672-d23708061d43",
+      "name": "Wait1",
+      "webhookId": "825afb11-2020-4d0b-ad4d-cf76b15b33ac"
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "0c2223ff-c840-4c20-aac6-6ebb37c7c915",
+      "name": "Wait2",
+      "webhookId": "fc78a7fd-ad71-4963-9a0d-61c5689b25eb"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2304,
+        0
+      ],
+      "id": "a8f2f933-c5d4-40d8-9fe1-e520e2ac81c1",
+      "name": "Wait3",
+      "webhookId": "2c911c3e-b250-4a9e-92f1-bdab66173a9d"
+    },
+    {
+      "parameters": {
+        "name": "=scene_{{ $itemIndex }}_audio.mp3",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2464,
+        0
+      ],
+      "id": "b47fa03d-d34e-4a09-9015-0adad6c5a6e5",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UJDPVtEwjeXe6fi0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2608,
+        0
+      ],
+      "id": "427043de-0c17-4066-a36d-a66ad6358dda",
+      "name": "Share file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UJDPVtEwjeXe6fi0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.creatomate.com/v1/renders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer abed769c84d34894b2fb15bef02265d98b58f4a7c6b1d26340afcff6a28dbc7f97d548aa7f9fa7e18f29f54ab7448f28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n\"source\": {\n\"output_format\": \"mp4\",\n\"elements\": [\n{\n\"type\": \"video\",\n\"source\": \"{{ $('Clip Get').item.json.generations_by_pk.generated_images[0].motionMP4URL }}\"\n},\n{\n\"type\": \"audio\",\n\"source\": \"https://drive.google.com/uc?export=download&id={{ $('Upload file').item.json.id }}\"\n}\n]\n}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2768,
+        0
+      ],
+      "id": "90620848-d7b5-4c50-8fc5-9ae6e981e4e6",
+      "name": "Audio in video"
+    },
+    {
+      "parameters": {
+        "amount": 120
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        0
+      ],
+      "id": "474697ac-804a-4f50-8a06-541d4bdf08bc",
+      "name": "Wait4",
+      "webhookId": "e6cfc1bf-ea06-42d1-b39e-3e4bf9e1d73c"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "url",
+              "renameField": true,
+              "outputFieldName": "video_list"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        0
+      ],
+      "id": "70bc5e0f-4c05-42d0-964b-5ab5d52fdb0a",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.creatomate.com/v1/renders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer abed769c84d34894b2fb15bef02265d98b58f4a7c6b1d26340afcff6a28dbc7f97d548aa7f9fa7e18f29f54ab7448f28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {}
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n\"source\": {\n\"output_format\": \"mp4\",\n\"width\": 1980,\n\"height\": 1120,\n\"elements\": {{ JSON.stringify($json.video_list.filter(url => url && url.includes('http')).map(url => ({ \"type\": \"video\", \"track\": 1, \"source\": url.trim() }))) }}\n}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3200,
+        0
+      ],
+      "id": "53bf507e-b3f5-434e-893d-0da5c388adea",
+      "name": "Merging"
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3344,
+        0
+      ],
+      "id": "663bef9d-f72f-4e51-ba46-d11f666eb6eb",
+      "name": "Wait5",
+      "webhookId": "5015ca60-31b5-4ffa-8ef1-05836cae72fa"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Merging').item.json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3472,
+        0
+      ],
+      "id": "997f2e65-7acf-465a-910d-b64e7a6f7477",
+      "name": "Download"
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "35c3e2a6-d708-447f-81b6-7ad03bc7ae3d",
+      "name": "Wait6",
+      "webhookId": "90bcf1ea-cf07-477d-9300-3fa7bd5c7fcb"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Scene creation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideas": {
+      "main": [
+        [
+          {
+            "node": "Separation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separation": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scene creation": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Image Gen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Gen": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Get": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clip Gen": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clip Get": {
+      "main": [
+        [
+          {
+            "node": "Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Clip Gen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Clip Get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Image Get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Share file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Share file": {
+      "main": [
+        [
+          {
+            "node": "Audio in video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio in video": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Merging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merging": {
+      "main": [
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download": {
+      "main": [
+        []
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cced787c-86d9-4b9b-8b57-68311415d3a4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "576c73b893860d45806e985c6e557876a32e64332cfe63001a28ec5e742ab853"
+  },
+  "id": "GR2VoXaWvQnuxlSk",
+  "tags": []
+}
