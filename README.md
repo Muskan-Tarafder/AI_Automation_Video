@@ -1,29 +1,30 @@
 # AI_Automation_Video
 
+AI Short Video Generator – n8n Workflow
 
-Project: Automated Educational Video Generation using n8n
+This project is an automated pipeline that generates short educational videos using AI.
 
-This project uses an n8n workflow to automatically generate narrated educational videos from text prompts.
+Workflow Steps:
 
-Workflow Overview:
-
-1. GPT scene generation → creates title, narration, scenes JSON
-2. Image generation → creates visuals per scene
-3. Video generation → converts each image into scene video
-4. Text-to-speech → generates narration audio
-5. Video merge → combines scene videos
-6. Audio overlay → adds narration to final video
+1. Generate viral topic ideas using Groq LLM
+2. Generate structured script with scenes
+3. Convert scenes into images using Leonardo AI
+4. Animate images into short clips
+5. Generate narration audio using ElevenLabs
+6. Sync narration with each clip using Creatomate
+7. Merge all scene videos into final video
+8. Export final MP4
 
 Main File:
-Working.json — complete n8n workflow export
+Working.json – full n8n workflow
 
-How to Use:
+How to Run:
 
 1. Import Working.json into n8n
-2. Add your API keys in the HTTP nodes
-3. Run workflow
+2. Add API keys in HTTP nodes
+3. Execute workflow
 
 Output:
-Final merged narrated video (MP4)
+Automated narrated educational video
 
 Author: Muskan Tarafder
